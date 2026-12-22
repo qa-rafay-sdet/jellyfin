@@ -12,4 +12,6 @@ function required(name: string): string {
 
 export const env = {
   baseUrl: required('JF_BASE_URL'),
+  username: required('JF_USERNAME'),
+  password: required('JF_PASSWORD'),
 };
