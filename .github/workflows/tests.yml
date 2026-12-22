@@ -56,10 +56,6 @@ jobs:
             -v "${{ github.workspace }}/media:/media:ro" \
             "$JELLYFIN_IMAGE"
 
-      # Shown on the run summary, so a scan problem is easy to diagnose.
-      - name: List media the container can see
-        run: echo "::notice title=Media inside the container::$(docker exec jellyfin sh -c 'ls -lR /media' | tr '\n' '|')"
-
       - name: Set up Jellyfin (wizard, admin, Movies library)
         run: npm run seed
 
@@ -85,3 +81,8 @@ jobs:
       - name: Show Jellyfin logs
         if: failure()
         run: docker logs jellyfin --tail 200
+
+      # Shown on the run summary, so a library scan problem is easy to diagnose.
+      - name: List media the container can see
+        if: failure()
+        run: echo "::notice title=Media inside the container::$(docker exec jellyfin sh -c 'ls -lR /media' | tr '\n' '|')"
