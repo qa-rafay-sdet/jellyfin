@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { env } from './config/env';
-
-const authFile = '.auth/user.json';
+import { authFile } from './config/paths';
 
 export default defineConfig({
   testDir: './tests',

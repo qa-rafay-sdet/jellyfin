@@ -1,8 +1,7 @@
 import { test as setup, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { env } from '../config/env';
-
-export const authFile = '.auth/user.json';
+import { authFile } from '../config/paths';
 
 setup('log in and save session', async ({ page }) => {
   const loginPage = new LoginPage(page);
