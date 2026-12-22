@@ -1,5 +1,7 @@
 # Jellyfin automation
 
+[![Tests](https://github.com/qa-rafay-sdet/jellyfin/actions/workflows/tests.yml/badge.svg)](https://github.com/qa-rafay-sdet/jellyfin/actions/workflows/tests.yml)
+
 Playwright tests for a local Jellyfin server (tested version: 12.4.0).
 
 ## Run
@@ -16,12 +18,26 @@ Playwright tests for a local Jellyfin server (tested version: 12.4.0).
 | `npm run test:ui` | UI tests, after logging in once and saving the session |
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run report` | Opens the last HTML report |
+| `npm run seed` | Sets up a fresh Jellyfin: wizard, admin and Movies library (used by CI) |
+
+## CI
+
+Every push to `master` and every pull request runs [.github/workflows/tests.yml](.github/workflows/tests.yml) on GitHub Actions:
+
+1. Starts a fresh Jellyfin in Docker (pinned image) with `media/` mounted.
+2. `npm run seed` finishes the setup wizard through the API, creates an admin with a random password made for that run, and adds the Movies library.
+3. Type checks and runs all tests.
+4. Uploads the HTML report (and traces when a test fails) for 7 days.
+
+No secrets are needed: the server and its password exist only for that run.
 
 ## Structure
 
 | Folder | Purpose |
 |---|---|
 | `api/` | API client (`JellyfinApi`) and response schemas (`zod`) |
+| `scripts/` | `seed-jellyfin.mts`, which prepares a fresh server for the tests |
+| `.github/workflows/` | The CI workflow |
 | `config/` | Reads and validates environment settings, and shared paths |
 | `pages/` | Page objects for the web UI. `BasePage` holds the shared top bar and movie card helpers |
 | `tests/api/` | API tests |
