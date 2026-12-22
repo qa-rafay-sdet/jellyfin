@@ -100,5 +100,10 @@ async function main() {
 
 main().catch((error) => {
   console.error(error);
+  // On GitHub Actions, also show the error on the run summary page.
+  if (process.env.GITHUB_ACTIONS) {
+    const message = String(error instanceof Error ? error.message : error).replace(/\r?\n/g, "%0A");
+    console.log(`::error title=Jellyfin setup failed::${message}`);
+  }
   process.exit(1);
 });
