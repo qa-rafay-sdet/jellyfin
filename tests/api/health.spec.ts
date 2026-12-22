@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 
 test.describe('Server health', () => {
   test('JF-00 server is up and setup is complete', async ({ request }) => {

@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["config", "pages", "tests", "test-data", "playwright.config.ts"]
+  "include": ["api", "config", "pages", "tests", "test-data", "playwright.config.ts"]
 }
