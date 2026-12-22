@@ -56,6 +56,19 @@ async function waitFor<T>(what: string, seconds: number, check: () => Promise<T 
   throw new Error(`Timed out after ${seconds}s waiting for ${what}. Last error: ${lastError}`);
 }
 
+// What the server sees, added to the error when the scan doesn't finish.
+async function diagnose(token: string, movieCount: number): Promise<string> {
+  const folders: { Name: string; Locations: string[] }[] = await call('/Library/VirtualFolders', { token });
+  const tasks: { Name: string; State: string; LastExecutionResult?: { Status: string; ErrorMessage?: string } }[] =
+    await call('/ScheduledTasks', { token });
+  const scan = tasks.find((t) => t.Name === 'Scan Media Library');
+  return [
+    `Movies found: ${movieCount}`,
+    `Libraries: ${JSON.stringify(folders.map((f) => ({ name: f.Name, locations: f.Locations })))}`,
+    `Scan task: ${JSON.stringify(scan ? { state: scan.State, last: scan.LastExecutionResult } : 'not found')}`,
+  ].join('\n');
+}
+
 async function main() {
   // /System/Info/Public can answer before startup is done, so wait for /health.
   await waitFor('the server to be healthy', 180, async () => {
@@ -100,12 +113,19 @@ async function main() {
     console.log('Movies library already exists, skipping');
   }
 
+  let polls = 0;
+  let lastCount = 0;
   const count = await waitFor(`${expectedMovies} movies to be scanned`, 180, async () => {
-    const items = await call(
-      `/Items?userId=${userId}&Recursive=true&IncludeItemTypes=Movie`,
-      { token },
-    );
-    return items.TotalRecordCount >= expectedMovies ? items.TotalRecordCount : undefined;
+    const items = await call(`/Items?userId=${userId}&Recursive=true&IncludeItemTypes=Movie`, { token });
+    lastCount = items.TotalRecordCount;
+    // If nothing has shown up after ~30s, start a full library scan.
+    if (++polls === 15 && lastCount === 0) {
+      console.log('No movies yet, starting a library scan');
+      await call('/Library/Refresh', { method: 'POST', token });
+    }
+    return lastCount >= expectedMovies ? lastCount : undefined;
+  }).catch(async (error) => {
+    throw new Error(`${error.message}\n${await diagnose(token, lastCount)}`);
   });
   console.log(`Ready: ${count} movies in the library`);
 }
