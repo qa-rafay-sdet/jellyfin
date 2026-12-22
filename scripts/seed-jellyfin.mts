@@ -22,11 +22,18 @@ function need(name: string): string {
 
 async function call(path: string, init: { method?: string; body?: unknown; token?: string } = {}) {
   const auth = init.token ? `${client}, Token="${init.token}"` : client;
-  const response = await fetch(baseUrl + path, {
-    method: init.method ?? 'GET',
-    headers: { 'Content-Type': 'application/json', Authorization: auth },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
+  const send = () =>
+    fetch(baseUrl + path, {
+      method: init.method ?? 'GET',
+      headers: { 'Content-Type': 'application/json', Authorization: auth },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  // 503 means the server is still starting: wait and retry for up to a minute.
+  let response = await send();
+  for (let tries = 0; response.status === 503 && tries < 30; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    response = await send();
+  }
   if (!response.ok) {
     throw new Error(`${init.method ?? 'GET'} ${path} failed: ${response.status} ${await response.text()}`);
   }
@@ -50,7 +57,12 @@ async function waitFor<T>(what: string, seconds: number, check: () => Promise<T 
 }
 
 async function main() {
-  const info = await waitFor('the server to start', 180, () => call('/System/Info/Public'));
+  // /System/Info/Public can answer before startup is done, so wait for /health.
+  await waitFor('the server to be healthy', 180, async () => {
+    const response = await fetch(baseUrl + '/health');
+    return (await response.text()).trim() === 'Healthy' ? true : undefined;
+  });
+  const info = await call('/System/Info/Public');
   console.log(`Jellyfin ${info.Version} is up`);
 
   if (!info.StartupWizardCompleted) {
